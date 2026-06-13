@@ -1,0 +1,189 @@
+import java.util.Scanner;
+
+public class MovieTicketSystem {
+
+    // ==========================================
+    // STEP 1: Movie Class
+    // ==========================================
+    static class Movie {
+        private String movieName;
+        private String showTime;
+
+        public Movie(String movieName, String showTime) {
+            this.movieName = movieName;
+            this.showTime = showTime;
+        }
+
+        public String getMovieName() { return movieName; }
+        public String getShowTime() { return showTime; }
+    }
+
+    // ==========================================
+    // STEP 2: Seat Class
+    // ==========================================
+    static class Seat {
+        private String type;
+        private double price;
+        private boolean isBooked;
+
+        public Seat(String type, double price) {
+            this.type = type;
+            this.price = price;
+            this.isBooked = false; // Initially available
+        }
+
+        public String getType() { return type; }
+        public double getPrice() { return price; }
+        public boolean isBooked() { return isBooked; }
+        
+        public void setBooked(boolean booked) { this.isBooked = booked; }
+    }
+
+    // ==========================================
+    // STEP 3: Booking Class
+    // ==========================================
+    static class Booking {
+        private Movie movie;
+        private Seat[][] seats;
+        private double totalCost;
+        private int rows;
+        private int cols;
+
+        public Booking(Movie movie, int rows, int cols) {
+            this.movie = movie;
+            this.rows = rows;
+            this.cols = cols;
+            this.seats = new Seat[rows][cols];
+            this.totalCost = 0.0;
+            initializeSeats();
+        }
+
+        // Initialize seat categories and dynamic pricing based on rows
+        private void initializeSeats() {
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    // Bonus: Row-based premium allocation (e.g., Back rows are Premium)
+                    if (r >= rows - 2) {
+                        seats[r][c] = new Seat("Premium", 250.0);
+                    } else {
+                        seats[r][c] = new Seat("Regular", 150.0);
+                    }
+                }
+            }
+        }
+
+        // STEP 6: Display Seat Layout
+        public void displaySeatLayout() {
+            System.out.println("\n--- SEAT LAYOUT ---");
+            System.out.print("   ");
+            for (int c = 0; c < cols; c++) System.out.print(c + " ");
+            System.out.println();
+            
+            for (int r = 0; r < rows; r++) {
+                System.out.print(r + "  ");
+                for (int c = 0; c < cols; c++) {
+                    if (seats[r][c].isBooked()) {
+                        System.out.print("X "); // Booked
+                    } else {
+                        System.out.print("O "); // Available
+                    }
+                }
+                System.out.println();
+            }
+            System.out.println("-------------------");
+            System.out.println("(O = Available, X = Booked)");
+            System.out.println("Regular Seats (Rows 0-" + (rows - 3) + "): ₹150 | Premium Seats (Rows " + (rows - 2) + "-" + (rows - 1) + "): ₹250\n");
+        }
+
+        // STEP 4 & 5: Implement bookSeat() Method & Calculate Cost
+        public boolean bookSeat(int row, int col) {
+            // Validation: Check grid boundaries
+            if (row < 0 || row >= rows || col < 0 || col >= cols) {
+                System.out.println("❌ Invalid row or column choice. Try again.");
+                return false;
+            }
+
+            Seat selectedSeat = seats[row][col];
+
+            // Validation: Prevent double booking
+            if (selectedSeat.isBooked()) {
+                System.out.println("❌ Seat (" + row + "," + col + ") is already booked! Please select another seat.");
+                return false;
+            }
+
+            // Mark as booked and calculate cost
+            selectedSeat.setBooked(true);
+            totalCost += selectedSeat.getPrice();
+            System.out.println("✅ Successfully selected seat (" + row + "," + col + ") [" + selectedSeat.getType() + "]");
+            return true;
+        }
+
+        // STEP 7: Display Booking Confirmation
+        public void displayBookingConfirmation(String selectedSeatsSummary) {
+            System.out.println("\n=================================");
+            System.out.println("       BOOKING CONFIRMED!        ");
+            System.out.println("=================================");
+            System.out.println("Movie Name   : " + movie.getMovieName());
+            System.out.println("Show Time    : " + movie.getShowTime());
+            System.out.println("Seats Booked : " + selectedSeatsSummary);
+            System.out.println("Total Cost   : ₹" + totalCost);
+            System.out.println("=================================\n");
+        }
+    }
+
+    // ==========================================
+    // Main Method to Run Simulation
+    // ==========================================
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.util.In == null ? System.in : System.in);
+
+        // 1. Display available movies
+        System.out.println("Welcome to the Movie Ticket Booking System!");
+        Movie movie1 = new Movie("Inception (Re-release)", "06:30 PM");
+        
+        System.out.println("\nNow Showing:");
+        System.out.println("1. " + movie1.getMovieName() + " [" + movie1.getShowTime() + "]");
+
+        // Initialize booking for a 5x5 theater configuration
+        Booking bookingSystem = new Booking(movie1, 5, 5);
+        StringBuilder selectedSeatsLog = new StringBuilder();
+        
+        boolean continuingBooking = true;
+
+        while (continuingBooking) {
+            // 2. Show layout
+            bookingSystem.displaySeatLayout();
+
+            // 3. Allow user to select seats
+            System.out.print("Enter Row number: ");
+            int row = scanner.nextInt();
+            System.out.print("Enter Column number: ");
+            int col = scanner.nextInt();
+
+            // Attempt booking
+            boolean success = bookingSystem.bookSeat(row, col);
+            if (success) {
+                if (selectedSeatsLog.length() > 0) {
+                    selectedSeatsLog.append(", ");
+                }
+                selectedSeatsLog.append("(").append(row).append(",").append(col).append(")");
+            }
+
+            // Ask if they want to book more seats or checkout
+            System.out.print("\nDo you want to book another seat? (yes/no): ");
+            String choice = scanner.next();
+            if (choice.equalsIgnoreCase("no")) {
+                continuingBooking = false;
+            }
+        }
+
+        // Finalize transaction and show confirmation
+        if (selectedSeatsLog.length() > 0) {
+            bookingSystem.displayBookingConfirmation(selectedSeatsLog.toString());
+        } else {
+            System.out.println("\nNo tickets were booked. Thank you for visiting!");
+        }
+
+        scanner.close();
+    }
+}
